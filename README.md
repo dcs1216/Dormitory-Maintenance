@@ -20,23 +20,10 @@ git clone https://github.com/dcs1216/Dormitory-Maintenance.git
 Set-Location Dormitory-Maintenance
 ```
 
-在含有 `src` 資料夾的專案根目錄開啟 PowerShell，貼上以下指令設定示範帳號、編譯並啟動系統。
+在專案根目錄的 PowerShell 執行以下指令。啟動腳本會載入示範帳號與報修位置、編譯並啟動系統。
 
 ```powershell
-$env:DM_USERS = @'
-1|resident|測試住民|resident@example.test|DemoResident123!
-2|manager|測試管理員|manager@example.test|DemoManager123!
-'@
-
-$env:DM_LOCATIONS = @'
-room|A101
-common|交誼廳
-'@
-
-javac --add-modules jdk.httpserver -encoding UTF-8 -d out (Get-ChildItem .\src\*.java).FullName
-if ($LASTEXITCODE -eq 0) {
-    java --add-modules jdk.httpserver -cp out DormitoryMaintenanceSystem
-}
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-demo.ps1
 ```
 
 終端機顯示網址後，開啟 http://127.0.0.1:8080/ 。操作期間保持 PowerShell 開啟，結束時按 `Ctrl+C`。
@@ -45,13 +32,18 @@ if ($LASTEXITCODE -eq 0) {
 
 | 身分 | Email | 密碼 |
 | --- | --- | --- |
-| 住民 | `resident@example.test` | `DemoResident123!` |
-| 管理員 | `manager@example.test` | `DemoManager123!` |
+| 住民 A | `resident1@example.test` | `DemoResident123!` |
+| 住民 B | `resident2@example.test` | `DemoResident123!` |
+| 住民 C | `resident3@example.test` | `DemoResident123!` |
+| 管理員 A | `manager1@example.test` | `DemoManager123!` |
+| 管理員 B | `manager2@example.test` | `DemoManager123!` |
 
 1. 以住民登入，在「查詢報修紀錄」頁按「新增報修」。選擇位置，填寫報修項目與問題描述，需要時可附上照片。
 2. 送出後確認畫面顯示案件編號、送出時間與「已提交（Submitted）」。記下案件編號，再按右上角的「登出」。
 3. 以管理員登入，開啟同一筆案件，按「受理」。案件應顯示「處理中（Processing）」。
 4. 登出後可再次以住民登入，查詢該筆案件的狀態與處理紀錄。
+
+驗證案件可見範圍時，可用住民 A 分別提交寢室與公共空間的報修，再以住民 B 或 C 登入查詢。其他住民的清單只會顯示 A 的那筆公共空間報修。
 
 ## 報修規則與實作範圍
 
@@ -67,6 +59,8 @@ if ($LASTEXITCODE -eq 0) {
 
 ## 設定與電子郵件
 
+示範啟動腳本已設定 `DM_USERS` 和 `DM_LOCATIONS`。
+
 | 環境變數 | 用途 | 預設值 |
 | --- | --- | --- |
 | `DM_USERS` | 帳號清單。每行格式為 `ID\|角色\|姓名\|Email\|密碼`，角色為 `resident` 或 `manager`。 | 必填 |
@@ -76,6 +70,6 @@ if ($LASTEXITCODE -eq 0) {
 | `DM_SMTP_PORT` | 本機 SMTP 轉送服務的連接埠。 | `1025` |
 | `DM_SMTP_FROM` | 電子郵件寄件人地址。 | `repair@example.test` |
 
-要驗證通知，請在同一台電腦啟動監聽 `127.0.0.1:1025` 的 SMTP 測試服務。新案與補件通知送給管理員，狀態更新通知送給通報住民。SMTP 服務未啟動時，仍可完成報修與審查。寄送失敗會留下紀錄，系統會定期重試。
+要驗證通知，請在同一台電腦啟動監聽 `127.0.0.1:1025` 的 SMTP 測試服務。新案通知送給 `DM_USERS` 中第一位管理員，補件送出通知送給提出補件要求的管理員，狀態更新通知送給通報住民。SMTP 服務未啟動時，仍可完成報修與審查。寄送失敗會留下紀錄，系統會定期重試。
 
 重新啟動後可查閱已儲存的案件。沿用既有案件檔時，請保留案件關聯的帳號 ID 與位置名稱。
