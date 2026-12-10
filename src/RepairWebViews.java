@@ -510,6 +510,8 @@ final class RepairWebViews {
                     } else if (response.status === 422) {
                         const rejected = (await response.text()).trim().split(String.fromCharCode(10));
                         showFieldErrors(rejected, true);
+                    } else if (response.status === 415) {
+                        showRequestError('照片無法讀取。請選擇有效的影像檔（如 JPEG 或 PNG）。');
                     } else {
                         showRequestError(response.status === 413
                             ? '表單超出 16 MiB，請縮小照片後再送出。' : '案件無法送出，請稍後再試。');

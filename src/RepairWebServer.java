@@ -16,9 +16,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executors;
+import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 
 final class RepairWebServer {
     private static final int REQUEST_LIMIT = 16 * 1024 * 1024;
+    private static final long MAX_PHOTO_PIXELS = 50_000_000;
     private static final Duration SESSION_DURATION = Duration.ofHours(8);
     private final CaseStore store;
     private final HttpServer server;
@@ -200,14 +203,43 @@ final class RepairWebServer {
         List<byte[]> photos = new ArrayList<>();
         for (String encoded : form.getOrDefault("photos", List.of())) {
             byte[] photo = Base64.getDecoder().decode(encoded);
-            if (photo.length == 0) {
-                throw new HttpError(400, "照片無法讀取。");
+            if (!isReadablePhoto(photo)) {
+                throw new HttpError(415, "照片無法讀取。請選擇有效的影像檔（如 JPEG 或 PNG）。");
             }
             photos.add(photo);
         }
         RepairCase repairCase = resident.submitRepairRequest(location, isPublic,
                 value(form, "repairItem"), value(form, "description"), photos);
         redirect(exchange, 201, "/case?id=" + repairCase.getCaseId());
+    }
+
+    private static boolean isReadablePhoto(byte[] photo) {
+        try (var input = new MemoryCacheImageInputStream(new ByteArrayInputStream(photo))) {
+            var readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                return false;
+            }
+
+            var reader = readers.next();
+            try {
+                reader.setInput(input, true, true);
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if (width <= 0 || height <= 0 || (long) width * height > MAX_PHOTO_PIXELS) {
+                    return false;
+                }
+
+                // Decode a smaller raster for validation and retain the original attachment.
+                int sample = 1 + (Math.max(width, height) - 1) / 2048;
+                var parameters = reader.getDefaultReadParam();
+                parameters.setSourceSubsampling(sample, sample, 0, 0);
+                return reader.read(0, parameters) != null;
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException invalidPhoto) {
+            return false;
+        }
     }
 
     private void showCase(HttpExchange exchange, Session session, RepairCase repairCase,
