@@ -110,17 +110,29 @@ final class RepairWebServer {
                 return;
             }
             switch (path) {
-                case "/" -> html(exchange, 200,
-                        RepairWebViews.caseList(session.user(), store.visibleTo(session.user()), session.csrfToken()));
+                case "/", "/accepted" -> showCaseList(exchange, session, path.equals("/accepted"));
                 case "/new" -> {
                     requireResident(session.user());
                     html(exchange, 200, RepairWebViews.newCase(session.csrfToken(), store.locations()));
                 }
-                case "/case" -> showCase(exchange, session, visibleCase(session.user(), data));
+                case "/case" -> showCase(exchange, session, visibleCase(session.user(), data),
+                        "accepted".equals(value(data, "from")));
                 case "/photo" -> downloadPhoto(exchange, session.user(), visibleCase(session.user(), data), data);
                 default -> throw new HttpError(404, "找不到頁面。");
             }
         }
+    }
+
+    private void showCaseList(HttpExchange exchange, Session session, boolean acceptedOnly) throws IOException {
+        User user = session.user();
+        if (acceptedOnly && !(user instanceof DormitoryManager)) {
+            throw new HttpError(403, "此帳號無法查看管理員的已受理案件清單。");
+        }
+        List<RepairCase> cases = store.visibleTo(user);
+        if (acceptedOnly) {
+            cases = cases.stream().filter(repairCase -> repairCase.getStatus() == RepairStatus.PROCESSING).toList();
+        }
+        html(exchange, 200, RepairWebViews.caseList(user, cases, session.csrfToken(), acceptedOnly));
     }
 
     // UC-02
@@ -198,17 +210,19 @@ final class RepairWebServer {
         redirect(exchange, 201, "/case?id=" + repairCase.getCaseId());
     }
 
-    private void showCase(HttpExchange exchange, Session session, RepairCase repairCase) throws IOException {
+    private void showCase(HttpExchange exchange, Session session, RepairCase repairCase,
+                          boolean fromAccepted) throws IOException {
         User user = session.user();
         if (user instanceof Resident resident) {
             Map<String, Object> details = resident.viewRepairProgress(repairCase);
             html(exchange, 200, RepairWebViews.caseDetail(repairCase, details, repairCase.reportedBy(resident),
-                    false, false, session.csrfToken()));
+                    false, false, session.csrfToken(), false));
             return;
         }
         DormitoryManager manager = (DormitoryManager) user;
         html(exchange, 200, RepairWebViews.caseDetail(repairCase, manager.reviewRepairRequest(repairCase), true,
-                true, repairCase.canHandle(manager), session.csrfToken()));
+                true, repairCase.canHandle(manager), session.csrfToken(),
+                fromAccepted && repairCase.getStatus() == RepairStatus.PROCESSING));
     }
 
     private void changeCase(HttpExchange exchange, Session session, Map<String, List<String>> form) throws IOException {
