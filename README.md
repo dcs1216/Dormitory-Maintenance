@@ -73,3 +73,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-demo.ps1
 要驗證通知，請在同一台電腦啟動監聽 `127.0.0.1:1025` 的 SMTP 測試服務。新案通知送給 `DM_USERS` 中第一位管理員，補件送出通知送給提出補件要求的管理員，狀態更新通知送給通報住民。SMTP 服務未啟動時，仍可完成報修與審查。寄送失敗會留下紀錄，系統會定期重試。
 
 重新啟動後可查閱已儲存的案件。沿用既有案件檔時，請保留案件關聯的帳號 ID 與位置名稱。
+
+### 用 Mailpit 測試通知（Windows）
+
+Mailpit 會在本機接收測試郵件。操作時可直接使用上方的示範帳號。
+
+1. 從 [Mailpit 下載頁](https://github.com/axllent/mailpit/releases/latest) 下載 Windows 版並解壓縮。在 `mailpit.exe` 所在的資料夾開啟 PowerShell，執行下列指令，並保持視窗開啟。
+
+   ```powershell
+   .\mailpit.exe --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025
+   ```
+
+2. 另開一個 PowerShell 視窗，依上方的快速啟動步驟啟動報修系統。在瀏覽器開啟 [Mailpit 收件匣](http://127.0.0.1:8025/)。
+3. 以住民 A（`resident1@example.test`）登入並送出一筆報修。確認 Mailpit 收到寄給管理員 A（`manager1@example.test`）的「新報修案件」通知，並核對案件編號。
+4. 登出後，以管理員 A 登入並受理同一筆案件。確認 Mailpit 收到寄給住民 A 的「狀態更新」通知，信內應有相同的案件編號和 `PROCESSING（已受理）`。
