@@ -13,7 +13,9 @@
 
 ## 快速啟動（Windows PowerShell）
 
-先安裝 JDK 17，並確認 PowerShell 能執行 `java -version` 和 `javac -version`。首次下載專案時執行：
+先安裝 JDK 17，並確認 PowerShell 能執行 `java -version` 和 `javac -version`。
+
+首次下載專案時執行：
 
 ```powershell
 git clone https://github.com/dcs1216/Dormitory-Maintenance.git
@@ -27,6 +29,25 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-demo.ps1
 ```
 
 終端機顯示網址後，開啟 http://127.0.0.1:8080/ 。操作期間保持 PowerShell 開啟，結束時按 `Ctrl+C`。
+
+## 快速啟動（macOS／Linux）
+
+先安裝 Git、JDK 17 與 PowerShell 7。確認終端機可執行 `java -version`、`javac -version` 和 `pwsh --version`。[PowerShell 安裝說明](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell)
+
+首次下載專案時，在終端機執行以下指令。
+
+```bash
+git clone https://github.com/dcs1216/Dormitory-Maintenance.git
+cd Dormitory-Maintenance
+```
+
+在專案根目錄執行同一支啟動腳本，載入示範帳號與報修位置，並編譯及啟動系統。
+
+```bash
+pwsh -NoProfile -File ./start-demo.ps1
+```
+
+終端機顯示網址後，開啟 http://127.0.0.1:8080/ 。操作期間請保持終端機開啟，結束時按 `Ctrl+C`。
 
 ## 測試帳號與操作
 
