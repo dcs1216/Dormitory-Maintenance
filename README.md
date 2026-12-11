@@ -30,7 +30,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-demo.ps1
 
 終端機顯示網址後，開啟 http://127.0.0.1:8080/ 。操作期間保持 PowerShell 開啟，結束時按 `Ctrl+C`。
 
-## 快速啟動（macOS／Linux）
+## 快速啟動（macOS/Linux）
 
 先安裝 Git、JDK 17 與 PowerShell 7。確認終端機可執行 `java -version`、`javac -version` 和 `pwsh --version`。[PowerShell 安裝說明](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell)
 
